@@ -177,3 +177,8 @@ figcaption { font-size: .9rem; color: var(--graphite); margin-top: .6rem; }
 .projects .when { font-variant-numeric: tabular-nums; }
 @media (max-width: 520px) { .dim { white-space: normal; height: auto; font-size: .8rem; } }
 .sec .body > figure.photo { max-width: var(--measure); }
+
+/* tables */
+table { width: 100%; border-collapse: collapse; margin: 1.5rem 0; font-size: .95rem; }
+th, td { text-align: left; padding: .5rem .75rem; border-bottom: 1px solid var(--rule); }
+th { font-weight: 700; }

@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Real-Time CEBRA LEDs | Zachary Prager</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=JetBrains+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top"><div class="page">
+  <a class="name" href="../index.html">Zachary Prager</a>
+  <nav>
+    <a href="../index.html">Home</a>
+    <a href="../about.html">About</a>
+    <a href="../projects.html">Projects</a>
+    <a href="cebra-leds.html" aria-current="page">Discovery project</a>
+    <a href="../goals.html">Career goals</a>
+    <a href="../resume.html">Resume</a>
+  </nav>
+</div></header>
+
+<main class="page">
+  <section class="title">
+    <h1>Real-Time CEBRA on Two LEDs</h1>
+    <p class="lede">
+      My Discovery Project: my laptop reads signals from a rat's brain and guesses where the rat is.
+      One light shows the guess. A second light shows where the rat really is.
+    </p>
+    <p class="stack" style="color:var(--graphite)">Made with Python, PyTorch, CEBRA, scikit-learn, an ESP32, C++ (Arduino), and USB serial</p>
+  </section>
+
+  <figure>
+    <video src="../assets/cebra-leds.mp4" controls autoplay muted loop playsinline style="width:100%;border-radius:2px"></video>
+    <figcaption>My video of the build running: a small ESP32 board with two color lights. One light shows where the rat really is. The other shows CEBRA's guess.</figcaption>
+  </figure>
+
+  <section class="sec">
+    <h2>The problem</h2>
+    <div class="body">
+      <p>On my research team, I trained an AI program called CEBRA. It reads signals from 120 brain cells in a rat. From those signals, it can tell where the rat is on a 1.6 meter track.</p>
+      <p>Before this, I had only run CEBRA on a full recording at once, on big school computers. Devices that read the brain live have to work faster. They get a tiny piece of data every few milliseconds and must answer right away. So I asked: can CEBRA find the rat live, on my laptop, and still be right? I also wanted to show the answer with real lights, so anyone could see it work.</p>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>The process</h2>
+    <div class="body">
+      <h3>Streaming the data</h3>
+      <p>I used a saved recording and played it back as if it were live. I used the last part of the recording, which CEBRA never saw while it was learning. A new piece of data comes in every 25 milliseconds. That is how fast it was first recorded. The program has 25 milliseconds to finish each piece.</p>
+      <figure>
+        <div class="frame">
+          <svg class="fig" viewBox="0 0 960 200" role="img" aria-labelledby="cl-arch">
+            <title id="cl-arch">Each 25 ms: a new neural sample goes through the CEBRA encoder, a kNN decoder, a color map, then over USB serial to the ESP32 and two LEDs</title>
+            <defs><marker id="cl-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="arrow" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+            <rect class="box" x="10" y="60" width="150" height="80" rx="3"/>
+            <text x="85" y="94" text-anchor="middle" font-weight="700">Rat data</text>
+            <text x="85" y="114" text-anchor="middle" class="sub">new data every 25 ms</text>
+
+            <rect class="hl" x="200" y="60" width="150" height="80" rx="3"/>
+            <text x="275" y="94" text-anchor="middle" font-weight="700">CEBRA</text>
+            <text x="275" y="114" text-anchor="middle" class="sub">looks at last 10</text>
+
+            <rect class="hl" x="390" y="60" width="150" height="80" rx="3"/>
+            <text x="465" y="94" text-anchor="middle" font-weight="700">Guess</text>
+            <text x="465" y="114" text-anchor="middle" class="sub">spot + direction</text>
+
+            <rect class="box" x="580" y="60" width="150" height="80" rx="3"/>
+            <text x="655" y="94" text-anchor="middle" font-weight="700">Color</text>
+            <text x="655" y="114" text-anchor="middle" class="sub">short message</text>
+
+            <rect class="box" x="790" y="60" width="160" height="80" rx="3"/>
+            <text x="870" y="94" text-anchor="middle" font-weight="700">ESP32</text>
+            <text x="870" y="114" text-anchor="middle" class="sub">2 color lights</text>
+
+            <line class="wire" x1="160" y1="100" x2="196" y2="100" marker-end="url(#cl-a)"/>
+            <line class="wire" x1="350" y1="100" x2="386" y2="100" marker-end="url(#cl-a)"/>
+            <line class="wire" x1="540" y1="100" x2="576" y2="100" marker-end="url(#cl-a)"/>
+            <line class="wire" x1="730" y1="100" x2="786" y2="100" marker-end="url(#cl-a)"/>
+            <text x="758" y="90" text-anchor="middle" class="sub">USB</text>
+
+            <rect class="box" x="10" y="158" width="720" height="30" rx="3" stroke-dasharray="5 4"/>
+            <text x="370" y="178" text-anchor="middle" class="sub">on the laptop, must finish in 25 ms</text>
+            <text x="480" y="36" text-anchor="middle" class="sub">This happens every time new data comes in</text>
+          </svg>
+        </div>
+        <figcaption>What happens every 25 milliseconds.</figcaption>
+      </figure>
+
+      <h3>Running it on a laptop</h3>
+      <p>CEBRA was trained on a big school computer. At first it crashed on my laptop, because it was set up for that bigger machine. I changed how it loads so it runs on a normal laptop. CEBRA looks at the last 10 pieces of data each time. The program keeps those 10 pieces and adds the newest one each step. Then a second, simpler program turns CEBRA's answer into a spot on the track and a running direction.</p>
+
+      <h3>Building the lights</h3>
+      <p>I wired two color lights to an ESP32, a tiny computer board, and wrote its code in C++. Each step, the laptop sends a short message over a USB cable with both colors. The message has a check number to catch mistakes. The board answers every message, so I can count any that go missing. The color shows where the rat is, from blue at one end of the track to red at the other. The brightness shows which way the rat is running.</p>
+      <figure>
+        <div class="frame">
+          <svg class="fig" viewBox="0 0 960 90" role="img" aria-labelledby="cl-col">
+            <title id="cl-col">Color scale: blue at one end of the track, through green, to red at the other end</title>
+            <defs><linearGradient id="cl-g" x1="0" x2="1"><stop offset="0" stop-color="#0000ff"/><stop offset=".25" stop-color="#00ffff"/><stop offset=".5" stop-color="#00ff00"/><stop offset=".75" stop-color="#ffff00"/><stop offset="1" stop-color="#ff0000"/></linearGradient></defs>
+            <rect x="40" y="20" width="880" height="30" rx="3" fill="url(#cl-g)"/>
+            <text x="40" y="74" class="sub">0 m, start of track</text>
+            <text x="920" y="74" text-anchor="end" class="sub">1.6 m, end of track</text>
+            <text x="480" y="74" text-anchor="middle" class="sub">running right = bright, running left = dim</text>
+          </svg>
+        </div>
+        <figcaption>How a spot on the track becomes a color. When the two lights match, CEBRA got it right.</figcaption>
+      </figure>
+
+      <h3>A fair test</h3>
+      <p>I also wanted to prove that CEBRA was really reading the brain. So I trained a second copy on mixed-up data, and kept everything else the same. The real copy did much better, so it really learned from the brain signals.</p>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>The outcome</h2>
+    <div class="body">
+      <p>It works. The real CEBRA was usually within about 8 cm of where the rat was. The mixed-up copy was off by almost half a meter. Each step took about 11 milliseconds, well under the 25 millisecond limit. All 2,036 steps finished in time, and every message reached the board.</p>
+      <table>
+        <thead><tr><th></th><th>Real CEBRA</th><th>Mixed-up copy</th></tr></thead>
+        <tbody>
+          <tr><td>How far off the guess usually was</td><td>7.7 cm</td><td>47.5 cm</td></tr>
+          <tr><td>Average time per step (limit 25 ms)</td><td>10.8 ms</td><td>10.9 ms</td></tr>
+          <tr><td>Steps that ran late</td><td>0 of 2,036</td><td>0 of 2,036</td></tr>
+          <tr><td>Lost messages</td><td>0</td><td>0</td></tr>
+        </tbody>
+      </table>
+      <p>The guess runs about a tenth of a second behind, because CEBRA uses a little data from just after each moment. That delay is small, and the two lights look like they move together.</p>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>What I learned</h2>
+    <div class="body">
+      <p>This project taught me hands-on ECE skills that I had only read about before.</p>
+      <ul>
+        <li><strong>Wiring circuits.</strong> I wired two color lights to the board on a breadboard. Each light has a resistor to keep it safe. My lights share one power leg, so in my code a lower number makes them brighter.</li>
+        <li><strong>Writing code for a tiny board.</strong> I wrote the ESP32 code in C++. When it starts, it flashes red, green, then blue on each light, so I can check my wiring. If the laptop stops sending messages, it turns the lights off.</li>
+        <li><strong>Controlling brightness.</strong> The board dims a light by switching it on and off thousands of times a second. I also learned that our eyes see brightness unevenly, so I added a table that fixes the colors to look right.</li>
+        <li><strong>Sending data between devices.</strong> I designed my own short message for the USB cable. Each one starts with a marker byte and ends with a check number, and the board answers each one. Out of 2,036 messages, none were lost.</li>
+        <li><strong>Fixing a hardware bug.</strong> Connecting from the laptop can restart the board, because two signals in the USB connection are tied to its reset button. My code sets those signals low before it connects, so the board keeps running.</li>
+        <li><strong>Meeting a time limit.</strong> Everything had to finish in 25 milliseconds. I timed every single step, and all of them made it.</li>
+      </ul>
+      <p>Next, I want to run the whole project on the tiny board, so it works without a laptop.</p>
+    </div>
+  </section>
+
+  <p style="margin-top:2rem"><a href="../projects.html">Back to all projects</a></p>
+</main>
+
+<div class="page">
+  <footer class="titleblock">
+    <div><small>Drawn by</small><strong>Zachary Prager</strong><br>Computer Engineering, Georgia Tech</div>
+    <div><small>Contact</small><a href="mailto:zprager3@gatech.edu">zprager3@gatech.edu</a><br><a href="https://github.com/ZacharyPrager">GitHub</a>, <a href="https://www.linkedin.com/in/zacharyprager">LinkedIn</a></div>
+    <div><small>Revision</small>December 2026</div>
+  </footer>
+</div>
+</body>
+</html>
